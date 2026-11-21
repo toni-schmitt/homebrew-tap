@@ -6,6 +6,7 @@ Homebrew formulae and casks for [@toni-schmitt](https://github.com/toni-schmitt)
 
 ```sh
 brew install toni-schmitt/tap/ember
+brew install toni-schmitt/tap/steadytube
 brew install --cask toni-schmitt/tap/balarm
 ```
 
@@ -17,6 +18,7 @@ Homebrew expands `toni-schmitt/tap` to this repository, so there is no need to
 | Formula | Description |
 |---|---|
 | [`ember`](Formula/ember.rb) | A two-line status line for [Claude Code](https://code.claude.com), plus a companion subagent row renderer. Source: [toni-schmitt/claude-code-statusline](https://github.com/toni-schmitt/claude-code-statusline) |
+| [`steadytube`](Formula/steadytube.rb) | A local IPv4 Invidious bridge for stock [FreeTube](https://freetubeapp.io), providing reliable 4K playback without IPv6 bans or SABR loops. Source: [toni-schmitt/steadytube](https://github.com/toni-schmitt/steadytube) |
 
 ## Casks
 
@@ -26,10 +28,11 @@ Homebrew expands `toni-schmitt/tap` to this repository, so there is no need to
 
 ## A note on updates
 
-`Formula/ember.rb` and `Casks/balarm.rb` are **generated**, not hand-written.
-The release workflow in each tool's repository renders them from
-`packaging/<name>.rb.tmpl` on every non-prerelease tag, filling in the version
-and the checksum of the published release, then pushes them here.
+`Formula/ember.rb`, `Formula/steadytube.rb`, and `Casks/balarm.rb` are
+**generated**, not hand-written. The release workflow in each tool's repository
+renders them from `packaging/<name>.rb.tmpl` on every non-prerelease tag,
+filling in the version and the checksum of the published release, then pushes
+them here.
 
 Send fixes to the template in that repository — edits made directly to the
 files here are overwritten by the next release.
