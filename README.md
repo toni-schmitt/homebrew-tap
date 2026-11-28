@@ -8,6 +8,7 @@ Homebrew formulae and casks for [@toni-schmitt](https://github.com/toni-schmitt)
 brew install toni-schmitt/tap/ember
 brew install toni-schmitt/tap/steadytube
 brew install --cask toni-schmitt/tap/balarm
+brew install --cask toni-schmitt/tap/just-chat
 ```
 
 Homebrew expands `toni-schmitt/tap` to this repository, so there is no need to
@@ -25,12 +26,13 @@ Homebrew expands `toni-schmitt/tap` to this repository, so there is no need to
 | Cask | Description |
 |---|---|
 | [`balarm`](Casks/balarm.rb) | A keyboard-first countdown alarm for macOS. Source: [toni-schmitt/balarm](https://github.com/toni-schmitt/balarm) |
+| [`just-chat`](Casks/just-chat.rb) | Private chats with Claude, ChatGPT, Mistral Vibe, and Gemini in one desktop app, with a local archive. Source: [toni-schmitt/just-chat](https://github.com/toni-schmitt/just-chat) |
 
 ## A note on updates
 
-`Formula/ember.rb`, `Formula/steadytube.rb`, and `Casks/balarm.rb` are
-**generated**, not hand-written. The release workflow in each tool's repository
-renders them from `packaging/<name>.rb.tmpl` on every non-prerelease tag,
+`Formula/ember.rb`, `Formula/steadytube.rb`, `Casks/balarm.rb`, and
+`Casks/just-chat.rb` are **generated**, not hand-written. The release workflow in
+each tool's repository renders them from `packaging/<name>.rb.tmpl` on every non-prerelease tag,
 filling in the version and the checksum of the published release, then pushes
 them here.
 
