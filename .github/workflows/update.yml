@@ -1,0 +1,357 @@
+name: Update
+
+# Publishes the formula or cask for a release of one of toni-schmitt's public
+# repositories. A product repository starts this workflow after publishing a
+# GitHub Release. Its TAP_TOKEN may only start workflows here; it cannot change
+# a file. Everything else (reading the template, installing the result,
+# pushing to main) happens in this repository, under its own token.
+#
+# validate -> render -> verify -> publish. verify installs the result like a
+# user would. That runs the product's Ruby and smoke script, so verify holds no
+# token. publish only copies the file and never runs it.
+#
+# Third-party actions are pinned to commit SHAs, not tags: a tag can be moved to
+# point at new code, a commit SHA cannot. The version each SHA corresponds to is
+# in the trailing comment — update both together.
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: Repository under toni-schmitt that published the release
+        required: true
+        type: string
+      name:
+        description: Formula or cask name; the template is packaging/<name>.rb.tmpl
+        required: true
+        type: string
+      kind:
+        description: Formula or cask
+        required: true
+        type: choice
+        options: [formula, cask]
+      tag:
+        description: Release whose files are installed, e.g. v2026.12.0
+        required: true
+        type: string
+      template_ref:
+        description: Commit, tag or branch to read the template from
+        required: true
+        type: string
+      dry_run:
+        description: Check everything, publish nothing
+        required: true
+        type: boolean
+        # Starting a run by hand rehearses unless asked otherwise.
+        default: true
+
+run-name: ${{ inputs.name }} ${{ inputs.tag }}${{ inputs.dry_run && ' (dry run)' || '' }}
+
+permissions: {}
+
+env:
+  OWNER: toni-schmitt
+
+jobs:
+  validate:
+    name: Validate the request
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      template_sha: ${{ steps.check.outputs.template_sha }}
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - name: Check the inputs and where the refs point
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ inputs.repo }}
+          NAME: ${{ inputs.name }}
+          KIND: ${{ inputs.kind }}
+          TAG: ${{ inputs.tag }}
+          TEMPLATE_REF: ${{ inputs.template_ref }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+          # The inputs end up in API paths, file names and the formula itself.
+          [[ $REPO =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "bad repo '$REPO'"
+          [[ $NAME =~ ^[a-z0-9][a-z0-9-]*$ ]] || fail "bad name '$NAME'"
+          [[ $KIND == formula || $KIND == cask ]] || fail "bad kind '$KIND'"
+          [[ $TAG =~ ^v[0-9][0-9A-Za-z.+-]*$ ]] || fail "bad tag '$TAG'"
+          [[ $TEMPLATE_REF =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || fail "bad template_ref '$TEMPLATE_REF'"
+
+          # Users download the release without credentials, so it has to be public.
+          # This token cannot see private repositories, so they fail here too.
+          info=$(gh api "repos/$OWNER/$REPO" --jq '[.visibility, .fork, .default_branch] | @tsv') \
+            || fail "$OWNER/$REPO is not a public repository"
+          IFS=$'\t' read -r visibility fork default_branch <<< "$info"
+          [ "$visibility" = public ] || fail "$OWNER/$REPO is $visibility"
+          # A fork's code and releases come from someone else.
+          [ "$fork" = false ] || fail "$OWNER/$REPO is a fork"
+
+          # Resolved once: render fetches the template by this commit, so moving
+          # the ref afterwards cannot swap in code that was not checked here.
+          template_sha=$(gh api "repos/$OWNER/$REPO/commits/$TEMPLATE_REF" --jq .sha) \
+            || fail "$TEMPLATE_REF does not exist in $OWNER/$REPO"
+
+          # Only code that reached the default branch may publish: a template
+          # from a side branch is refused.
+          status=$(gh api "repos/$OWNER/$REPO/compare/$template_sha...$default_branch" --jq .status) \
+            || fail "cannot compare $TEMPLATE_REF with $default_branch"
+          case $status in
+            ahead | identical) ;;
+            *) fail "$TEMPLATE_REF is not on $default_branch ($status)" ;;
+          esac
+          # The template has to contain the release. An older one could skip
+          # checks added since, and the version it publishes cannot be replaced.
+          # This also puts the tag on the default branch.
+          status=$(gh api "repos/$OWNER/$REPO/compare/refs/tags/$TAG...$template_sha" --jq .status) \
+            || fail "$TAG is not a tag of $OWNER/$REPO"
+          case $status in
+            ahead | identical) ;;
+            *) fail "$TEMPLATE_REF does not contain $TAG ($status)" ;;
+          esac
+
+          prerelease=$(gh api "repos/$OWNER/$REPO/releases/tags/$TAG" --jq .prerelease) \
+            || fail "$OWNER/$REPO has no release $TAG"
+
+          publish=true
+          if [ "$DRY_RUN" = true ]; then
+            publish=false
+          fi
+          if [ "$prerelease" = true ]; then
+            publish=false
+          fi
+          # Only plain versions publish. Anything else (v2026.12.0-rc.1,
+          # v1.0.0rc1) is a pre-release that rehearses a release: it must never
+          # move what `brew install` resolves, and Homebrew orders it below the
+          # plain version while publish-check's `sort -V` orders it above.
+          if [[ ! ${TAG#v} =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+            publish=false
+          fi
+          # Another branch of this repository may carry unmerged changes to
+          # these checks, so only main publishes.
+          if [ "$publish" = true ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            fail "only main publishes; run $GITHUB_REF as a dry run"
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "template_sha=$template_sha" >> "$GITHUB_OUTPUT"
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  render:
+    name: Fill in the template
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      runners: ${{ steps.render.outputs.runners }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing in this job needs the token afterwards; not
+          # persisting it keeps it out of .git/config.
+          persist-credentials: false
+
+      - name: Fetch the template and the release files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ inputs.repo }}
+          NAME: ${{ inputs.name }}
+          TAG: ${{ inputs.tag }}
+          TEMPLATE_SHA: ${{ needs.validate.outputs.template_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/assets" out
+          contents="repos/$OWNER/$REPO/contents/packaging"
+          files=$(gh api "$contents?ref=$TEMPLATE_SHA" --jq '.[].name')
+          if ! grep -qxF "$NAME.rb.tmpl" <<< "$files"; then
+            echo "::error::$OWNER/$REPO has no packaging/$NAME.rb.tmpl at $TEMPLATE_SHA"
+            exit 1
+          fi
+          gh api -H 'Accept: application/vnd.github.raw' "$contents/$NAME.rb.tmpl?ref=$TEMPLATE_SHA" > "$RUNNER_TEMP/template.rb"
+          if grep -qxF "$NAME.smoke" <<< "$files"; then
+            gh api -H 'Accept: application/vnd.github.raw' "$contents/$NAME.smoke?ref=$TEMPLATE_SHA" > "out/$NAME.smoke"
+          fi
+          gh release download "$TAG" -R "$OWNER/$REPO" -D "$RUNNER_TEMP/assets"
+
+      - name: Render
+        id: render
+        env:
+          REPO: ${{ inputs.repo }}
+          NAME: ${{ inputs.name }}
+          KIND: ${{ inputs.kind }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          scripts/render.sh "$RUNNER_TEMP/template.rb" "$VERSION" "$RUNNER_TEMP/assets" > "out/$NAME.rb"
+          # Here as well as in publish, so a dry run finds a name taken by
+          # another repository, or a file that downloads from somewhere else.
+          scripts/check-owner.sh "$OWNER/$REPO" "Formula/$NAME.rb" "Casks/$NAME.rb" "out/$NAME.rb"
+          cat "out/$NAME.rb"
+          ruby -c "out/$NAME.rb"
+          case $KIND in
+            cask) grep -qxF "cask \"$NAME\" do" "out/$NAME.rb" ;;
+            formula) grep -qE '^class [A-Za-z0-9]+ < Formula$' "out/$NAME.rb" ;;
+          esac || { echo "::error::packaging/$NAME.rb.tmpl is not a $KIND named $NAME"; exit 1; }
+          # Formulae that claim Linux support are installed on Linux as well.
+          runners='["macos-26"]'
+          if [ "$KIND" = formula ] && grep -qE '^[[:space:]]*on_linux do' "out/$NAME.rb"; then
+            runners='["macos-26", "ubuntu-latest"]'
+          fi
+          echo "runners=$runners" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rendered
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    name: Install on ${{ matrix.os }}
+    needs: render
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.render.outputs.runners) }}
+    runs-on: ${{ matrix.os }}
+    # A hung install would otherwise hold the runner for six hours.
+    timeout-minutes: 30
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: rendered
+          path: out
+
+      - name: Install, check and audit
+        env:
+          NAME: ${{ inputs.name }}
+          KIND: ${{ inputs.kind }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_ENV_HINTS: '1'
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Linux ]; then
+            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          fi
+          # Homebrew installs only from a tap, so a throwaway local one stands
+          # in for this repository. Homebrew downloads from the URLs in the file
+          # and checks the checksums, which proves both match the release.
+          brew tap-new --no-git local/release-check
+          tap=$(brew --repository local/release-check)
+          ref=local/release-check/$NAME
+
+          if [ "$KIND" = formula ]; then
+            mkdir -p "$tap/Formula"
+            cp "out/$NAME.rb" "$tap/Formula/"
+            brew install --formula "$ref"
+            brew test "$ref"
+            brew audit --strict --formula "$ref"
+            exit 0
+          fi
+
+          mkdir -p "$tap/Casks"
+          cp "out/$NAME.rb" "$tap/Casks/"
+          brew install --cask "$ref"
+          app_name=$(sed -n 's/^[[:space:]]*app "\([^"]*\)".*/\1/p' "out/$NAME.rb" | head -n 1)
+          if [ -z "$app_name" ]; then
+            echo "::error::the cask has no app stanza"
+            exit 1
+          fi
+          app="/Applications/$app_name"
+          codesign --verify --deep --strict "$app"
+          # Without a quarantined download, the check after this one would pass
+          # whatever the cask does.
+          download=$(brew --cache --cask "$ref")
+          if ! xattr -p com.apple.quarantine "$download" >/dev/null 2>&1; then
+            echo "::error::Homebrew did not quarantine $download"
+            exit 1
+          fi
+          # Homebrew quarantines every file of the download; the cask must have
+          # released them all, or Gatekeeper blocks the app on first launch.
+          quarantined=$(find "$app" -xattrname com.apple.quarantine)
+          if [ -n "$quarantined" ]; then
+            echo "::error::still quarantined inside $app"
+            echo "$quarantined"
+            exit 1
+          fi
+          # The product's own check that the installed app works, if it has one.
+          if [ -f "out/$NAME.smoke" ]; then
+            bash "out/$NAME.smoke" "$app"
+          fi
+          brew audit --strict --cask "$ref"
+
+  publish:
+    name: Publish to main
+    needs: [validate, verify]
+    if: needs.validate.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The push below authenticates with these persisted credentials.
+          persist-credentials: true
+          fetch-depth: 0
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: rendered
+          path: ${{ runner.temp }}/out
+
+      - name: Commit and push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ inputs.repo }}
+          NAME: ${{ inputs.name }}
+          KIND: ${{ inputs.kind }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          dir=Formula
+          if [ "$KIND" = cask ]; then
+            dir=Casks
+          fi
+          dest="$dir/$NAME.rb"
+          rendered="$RUNNER_TEMP/out/$NAME.rb"
+          # Other releases publish here too. When the push is rejected, start
+          # again from the new main instead of merging into it, so the checks
+          # below always see what is actually published.
+          for attempt in 1 2 3; do
+            git fetch --quiet origin main
+            git reset --quiet --hard origin/main
+            # Checked again on each fresh main: another run may have published
+            # this name since render looked.
+            scripts/check-owner.sh "$OWNER/$REPO" "Formula/$NAME.rb" "Casks/$NAME.rb"
+            state=$(scripts/publish-check.sh "$rendered" "$dest")
+            if [ "$state" = same ]; then
+              echo "$dest is already at $VERSION"
+              exit 0
+            fi
+            mkdir -p "$dir"
+            cp "$rendered" "$dest"
+            scripts/add-to-readme.sh README.md "$KIND" "$NAME" "$REPO" "$dest"
+            git add "$dest" README.md
+            git commit --quiet -m "$NAME $VERSION"
+            # A failed publish can be re-run for weeks with validate's old
+            # answer, so the release is asked again right before each push.
+            prerelease=$(gh api "repos/$OWNER/$REPO/releases/tags/$TAG" --jq .prerelease)
+            if [ "$prerelease" != false ]; then
+              echo "::error::$OWNER/$REPO $TAG is marked as a pre-release now"
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::the push was rejected 3 times"
+          exit 1

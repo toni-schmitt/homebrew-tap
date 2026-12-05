@@ -30,11 +30,12 @@ Homebrew expands `toni-schmitt/tap` to this repository, so there is no need to
 
 ## A note on updates
 
-`Formula/ember.rb`, `Formula/steadytube.rb`, `Casks/balarm.rb`, and
-`Casks/just-chat.rb` are **generated**, not hand-written. The release workflow in
-each tool's repository renders them from `packaging/<name>.rb.tmpl` on every non-prerelease tag,
-filling in the version and the checksum of the published release, then pushes
-them here.
+Every formula and cask here is **generated**, not hand-written. When a tool's
+repository publishes a release, it asks this tap to update. The
+[update workflow](.github/workflows/update.yml) fills in
+`packaging/<name>.rb.tmpl` from that repository with the release's version and
+checksums, installs the result the way a user would, and only then commits it.
+It never replaces a newer version with an older one.
 
-Send fixes to the template in that repository — edits made directly to the
+Send fixes to the template in that repository: edits made directly to the
 files here are overwritten by the next release.
