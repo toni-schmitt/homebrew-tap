@@ -1,14 +1,14 @@
 # Generated from packaging/just-chat.rb.tmpl in toni-schmitt/just-chat by the
-# `update-tap` job of that repo's release workflow, which substitutes the
-# version and the app archives' checksums from the release being published.
+# update workflow of toni-schmitt/homebrew-tap, which fills in the version and
+# the archives' checksums from the release being published.
 #
-# Edit the template, never this file: the next release overwrites it.
+# Edit the template, never the generated file: the next release overwrites it.
 cask "just-chat" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.2.0"
-  sha256 arm:   "4fe857efc7e1f8dee0cc1cc51e780a9dd2b45ce7e1f4d5cb51c475f6b84367aa",
-         intel: "f4c14c98a3b9167a0b297373a87f236a594403d2561fa32cb41e4c5480563717"
+  version "2026.12.0"
+  sha256 arm:   "ea57c66b760b6c89d8f520d87715b64a3fb268f9c4c58b17f240b970b8d95fcd",
+         intel: "e2557e3d14822046cf783f6665eed57e9f99d20a5805769fe5870d14adb60509"
 
   url "https://github.com/toni-schmitt/just-chat/releases/download/v#{version}/Just-Chat-#{version}-#{arch}.zip"
   name "Just Chat"
