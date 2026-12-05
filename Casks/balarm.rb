@@ -1,11 +1,11 @@
 # Generated from packaging/balarm.rb.tmpl in toni-schmitt/balarm by the
-# `update-tap` job of that repo's release workflow, which substitutes the
-# version and the app archive's checksum from the release being published.
+# update workflow of toni-schmitt/homebrew-tap, which fills in the version and
+# the archive's checksum from the release being published.
 #
-# Edit the template, never this file: the next release overwrites it.
+# Edit the template, never the generated file: the next release overwrites it.
 cask "balarm" do
-  version "1.0.0"
-  sha256 "0551a2a4d7635c96e636910c9e2a156d54e1e67352fa7be65267623073bd8ecf"
+  version "2026.12.0"
+  sha256 "9d6d9b45f23760b0f5cfd73f49c3859b28d29fc7539b123fbb38dbb479bd90be"
 
   url "https://github.com/toni-schmitt/balarm/releases/download/v#{version}/Balarm-#{version}.zip"
   name "Balarm"
