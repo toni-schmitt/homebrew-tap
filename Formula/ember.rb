@@ -1,7 +1,6 @@
-# Generated from packaging/ember.rb.tmpl in
-# toni-schmitt/claude-code-statusline by the `update-tap` job of that repo's
-# release workflow, which substitutes the version and each tarball's checksum
-# from the release being published.
+# Rendered from packaging/ember.rb.tmpl in toni-schmitt/claude-code-statusline
+# by the update workflow of toni-schmitt/homebrew-tap, which fills in the
+# version and each tarball's checksum from the release being published.
 #
 # Edit the template, never this file: the next release overwrites it.
 class Ember < Formula
@@ -23,23 +22,23 @@ class Ember < Formula
   # `brew audit --strict` pass.
   on_macos do
     on_arm do
-      url "https://github.com/toni-schmitt/claude-code-statusline/releases/download/v0.3.0/ember-macos-universal.tar.gz"
-      sha256 "3e2e4bf42bbbccdaedf97d799328e544ee5640125c86abb7029564bac730ab57"
+      url "https://github.com/toni-schmitt/claude-code-statusline/releases/download/v2026.12.0/ember-macos-universal.tar.gz"
+      sha256 "fe17d4b42d9cf0ea4c8bce1565fd6cd1a7821d4ec184f8ce0e123ec56bd2a672"
     end
     on_intel do
-      url "https://github.com/toni-schmitt/claude-code-statusline/releases/download/v0.3.0/ember-macos-universal.tar.gz"
-      sha256 "3e2e4bf42bbbccdaedf97d799328e544ee5640125c86abb7029564bac730ab57"
+      url "https://github.com/toni-schmitt/claude-code-statusline/releases/download/v2026.12.0/ember-macos-universal.tar.gz"
+      sha256 "fe17d4b42d9cf0ea4c8bce1565fd6cd1a7821d4ec184f8ce0e123ec56bd2a672"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/toni-schmitt/claude-code-statusline/releases/download/v0.3.0/ember-linux-x64.tar.gz"
-      sha256 "3bdc8b57b31e65d756bb55b8a48806cecbe30555f416078dc9309f81fcc36c18"
+      url "https://github.com/toni-schmitt/claude-code-statusline/releases/download/v2026.12.0/ember-linux-x64.tar.gz"
+      sha256 "e8023b138204f2ab6cc4d511866e98c86a43dd9a9e4dac5ab8e68121f22f1820"
     end
     on_arm do
-      url "https://github.com/toni-schmitt/claude-code-statusline/releases/download/v0.3.0/ember-linux-arm64.tar.gz"
-      sha256 "98ef317ae1244e53a5aab93cc88f3207787b39c43f922cc64bedfa3e43ad47e7"
+      url "https://github.com/toni-schmitt/claude-code-statusline/releases/download/v2026.12.0/ember-linux-arm64.tar.gz"
+      sha256 "06468030e3f5fb1e1375750f55921f9189aa06e417fc9fe97f9cf19097273470"
     end
   end
 
@@ -49,15 +48,24 @@ class Ember < Formula
 
   def caveats
     <<~EOS
-      Point Claude Code at the binaries:
+      Point Claude Code at the status line binary:
 
         ember --install
 
       That merges the statusLine block into ~/.claude/settings.json rather than
-      overwriting it, using this formula's own resolved paths.
+      overwriting it, using this formula's own resolved path.
+
+      For Ember subagent rows in current Claude Code (v2.1.326+), install the
+      companion Claude Code mod:
+
+        claude plugin install ember-subagent --marketplace toni-schmitt/claude-code-statusline
+
+      On older Claude Code versions (<= 2.1.322) that still use the deprecated
+      subagentStatusLine setting, run `ember --install --legacy-subagent` instead.
 
       The default icon set needs a Nerd Font in your terminal. Without one, add
-      --icons=unicode (or --icons=ascii) to the command in settings.json.
+      --icons=unicode (or --icons=ascii) to the statusLine command in settings.json
+      and configure the mod with `/plugin configure ember-subagent@ember`.
     EOS
   end
 
