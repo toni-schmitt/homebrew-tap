@@ -1,9 +1,8 @@
-# Generated from packaging/steadytube.rb.tmpl in
-# toni-schmitt/steadytube by the `update-tap` job of that repo's release
-# workflow, which substitutes the version and each tarball's checksum from
-# the release being published.
+# Generated from packaging/steadytube.rb.tmpl in toni-schmitt/steadytube by
+# the update workflow of toni-schmitt/homebrew-tap, which fills in the version
+# and each tarball's checksum from the release being published.
 #
-# Edit the template, never this file: the next release overwrites it.
+# Edit the template, never the generated file: the next release overwrites it.
 class Steadytube < Formula
   desc "Local IPv4 Invidious bridge for stock FreeTube"
   homepage "https://github.com/toni-schmitt/steadytube"
@@ -15,23 +14,23 @@ class Steadytube < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v0.2.2/steadytube-macos-arm64.tar.gz"
-      sha256 "e523fbc53b9657a07cd29c00dd80e032d2dbc1a521429f65ed4d6633b6d12506"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.0/steadytube-macos-arm64.tar.gz"
+      sha256 "9408f8dbd21b2828d4e432e2731243f4831238913dfcbc612e5aead6ff3eac3f"
     end
     on_intel do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v0.2.2/steadytube-macos-x64.tar.gz"
-      sha256 "8cdcc2820952470033bb681706028194e7e3242c81a86dacebf828e478d27b66"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.0/steadytube-macos-x64.tar.gz"
+      sha256 "33211b32c1860356a727e7763913a6a4085d83894429f63bc7be463bf0dc0f9b"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v0.2.2/steadytube-linux-x64.tar.gz"
-      sha256 "9c09874ed89f12ce12c9122b7107d32cf1bb8b2b914bbff118097a3dd492c453"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.0/steadytube-linux-x64.tar.gz"
+      sha256 "a30de8c3b28f6779cb0e27914e58f9c96305dc5fa462bf8dc8ee1cc63736b9a9"
     end
     on_arm do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v0.2.2/steadytube-linux-arm64.tar.gz"
-      sha256 "1cfdb7f506f07a35ee604364feda1f01d90ff51ce821217a363df1e054b5dc16"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.0/steadytube-linux-arm64.tar.gz"
+      sha256 "2e2cf140ced3a0821f080df883399a3c9614e6020273871cec15fd1cd94196fc"
     end
   end
 
