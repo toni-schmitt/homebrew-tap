@@ -214,6 +214,8 @@ jobs:
           name: rendered
           path: out/
           if-no-files-found: error
+          # A re-run of this job replaces the file of the earlier attempt.
+          overwrite: true
           retention-days: 7
 
   verify:
@@ -334,6 +336,14 @@ jobs:
           set -euo pipefail
           if grep -q no_check "out/$NAME.rb"; then
             echo "::error::a file without a checksum cannot be matched to an install"
+            exit 1
+          fi
+          # The runners run one macOS version, so a block for another one, or
+          # on_system, could pick a URL no install tried.
+          other=$(grep -oE '(^|[^[:alnum:]_])on_[a-z0-9_]+' "out/$NAME.rb" | sed 's/^[^o]//' \
+            | grep -vxE 'on_(macos|linux|arm|intel)' | sort -u || true)
+          if [ -n "$other" ]; then
+            echo "::error::no runner installs what these blocks pick: $(echo $other)"
             exit 1
           fi
           # Every 64-digit hex string counts, wherever it stands in the file:
