@@ -196,12 +196,7 @@ jobs:
             cask) grep -qxF "cask \"$NAME\" do" "out/$NAME.rb" ;;
             formula) grep -qE '^class [A-Za-z0-9]+ < Formula$' "out/$NAME.rb" ;;
           esac || { echo "::error::packaging/$NAME.rb.tmpl is not a $KIND named $NAME"; exit 1; }
-          # Formulae that claim Linux support are installed on Linux as well.
-          runners='["macos-26"]'
-          if [ "$KIND" = formula ] && grep -qE '^[[:space:]]*on_linux do' "out/$NAME.rb"; then
-            runners='["macos-26", "ubuntu-latest"]'
-          fi
-          echo "runners=$runners" >> "$GITHUB_OUTPUT"
+          echo "runners=$(scripts/runners.sh "$KIND" "out/$NAME.rb")" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
