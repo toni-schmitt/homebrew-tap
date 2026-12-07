@@ -303,6 +303,8 @@ jobs:
           name: installed-${{ matrix.os }}
           path: installed/
           if-no-files-found: error
+          # A re-run of this job replaces the record of the earlier attempt.
+          overwrite: true
 
   # Each runner installs the file Homebrew picks for its platform. A file the
   # package lists for any other platform, such as an on_linux archive in a cask
@@ -330,9 +332,13 @@ jobs:
           NAME: ${{ inputs.name }}
         run: |
           set -euo pipefail
+          if grep -q no_check "out/$NAME.rb"; then
+            echo "::error::a file without a checksum cannot be matched to an install"
+            exit 1
+          fi
           # Every 64-digit hex string counts, wherever it stands in the file:
           # one that is no file's checksum blocks the update, never the reverse.
-          missing=$(comm -23 <(grep -oE '[0-9a-f]{64}' "out/$NAME.rb" | sort -u) <(sort -u installed/*))
+          missing=$(comm -23 <(grep -oiE '[0-9a-f]{64}' "out/$NAME.rb" | tr A-F a-f | sort -u) <(sort -u installed/*))
           if [ -n "$missing" ]; then
             echo "::error::no install used the files with these checksums:"
             echo "$missing"
