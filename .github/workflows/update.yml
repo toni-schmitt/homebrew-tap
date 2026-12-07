@@ -237,6 +237,7 @@ jobs:
         env:
           NAME: ${{ inputs.name }}
           KIND: ${{ inputs.kind }}
+          OS: ${{ matrix.os }}
           HOMEBREW_NO_AUTO_UPDATE: '1'
           HOMEBREW_NO_ENV_HINTS: '1'
         run: |
@@ -250,11 +251,16 @@ jobs:
           brew tap-new --no-git local/release-check
           tap=$(brew --repository local/release-check)
           ref=local/release-check/$NAME
+          # The checksum of the file Homebrew downloaded here, for the check
+          # that every file the package lists was installed somewhere.
+          mkdir -p installed
+          record() { shasum -a 256 "$1" | cut -d ' ' -f 1 >"installed/$OS"; }
 
           if [ "$KIND" = formula ]; then
             mkdir -p "$tap/Formula"
             cp "out/$NAME.rb" "$tap/Formula/"
             brew install --formula "$ref"
+            record "$(brew --cache --formula "$ref")"
             brew test "$ref"
             brew audit --strict --formula "$ref"
             exit 0
@@ -273,6 +279,7 @@ jobs:
           # Without a quarantined download, the check after this one would pass
           # whatever the cask does.
           download=$(brew --cache --cask "$ref")
+          record "$download"
           if ! xattr -p com.apple.quarantine "$download" >/dev/null 2>&1; then
             echo "::error::Homebrew did not quarantine $download"
             exit 1
@@ -291,9 +298,50 @@ jobs:
           fi
           brew audit --strict --cask "$ref"
 
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: installed-${{ matrix.os }}
+          path: installed/
+          if-no-files-found: error
+
+  # Each runner installs the file Homebrew picks for its platform. A file the
+  # package lists for any other platform, such as an on_linux archive in a cask
+  # or one for a single macOS version, was never installed, so it blocks the
+  # update rather than reaching users untested.
+  covered:
+    name: Check that every file was installed
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: rendered
+          path: out
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: installed-*
+          path: installed
+          merge-multiple: true
+
+      - name: Compare the package's checksums with the installed files
+        env:
+          NAME: ${{ inputs.name }}
+        run: |
+          set -euo pipefail
+          # Every 64-digit hex string counts, wherever it stands in the file:
+          # one that is no file's checksum blocks the update, never the reverse.
+          missing=$(comm -23 <(grep -oE '[0-9a-f]{64}' "out/$NAME.rb" | sort -u) <(sort -u installed/*))
+          if [ -n "$missing" ]; then
+            echo "::error::no install used the files with these checksums:"
+            echo "$missing"
+            exit 1
+          fi
+
   publish:
     name: Publish to main
-    needs: [validate, verify]
+    needs: [validate, verify, covered]
     if: needs.validate.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
