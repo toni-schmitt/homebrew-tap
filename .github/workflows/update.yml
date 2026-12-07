@@ -196,7 +196,17 @@ jobs:
             cask) grep -qxF "cask \"$NAME\" do" "out/$NAME.rb" ;;
             formula) grep -qE '^class [A-Za-z0-9]+ < Formula$' "out/$NAME.rb" ;;
           esac || { echo "::error::packaging/$NAME.rb.tmpl is not a $KIND named $NAME"; exit 1; }
-          runners=$(scripts/runners.sh "$KIND" "out/$NAME.rb")
+          # Each platform gets its own install, because a template can point
+          # each one at a different file and a broken file still renders and
+          # hashes. The platforms are not read from the file: a guess that
+          # left one out would publish a file nobody installed.
+          # shortcut: a package Homebrew does not offer on one of these
+          # platforms fails there and never publishes; skip the platforms its
+          # requirements rule out once such a package is added.
+          case $KIND in
+            formula) runners='["macos-26", "macos-26-intel", "ubuntu-latest", "ubuntu-24.04-arm"]' ;;
+            cask) runners='["macos-26", "macos-26-intel"]' ;;
+          esac
           echo "runners=$runners" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

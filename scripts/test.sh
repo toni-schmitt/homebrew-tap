@@ -197,35 +197,6 @@ cp "$work/README.orig" "$work/README.md"
 expect_fail "add-to-readme fails without a desc" "$scripts/add-to-readme.sh" "$work/README.md" cask other other "$work/nodesc.rb"
 cmp -s "$work/README.md" "$work/README.orig" && pass "add-to-readme leaves the README alone on failure" || fail "add-to-readme leaves the README alone on failure"
 
-# --- runners.sh
-
-# expect_runners <label> <expected JSON> <kind> <file contents>
-expect_runners() {
-  printf '%b' "$4" >"$work/runners.rb"
-  local got
-  got=$("$scripts/runners.sh" "$3" "$work/runners.rb" 2>&1) || got="failed: $got"
-  [ "$got" = "$2" ] && pass "$1" || fail "$1: expected $2, got $got"
-}
-expect_runners "runners puts a cask on both macOS architectures" '["macos-26","macos-26-intel"]' \
-  cask 'cask "app" do\n  url "x"\nend\n'
-expect_runners "runners puts a formula without on_linux on macOS only" '["macos-26","macos-26-intel"]' \
-  formula 'class Tool < Formula\n  url "x"\nend\n'
-expect_runners "runners puts a formula with on_linux on both Linux architectures" \
-  '["macos-26","macos-26-intel","ubuntu-latest","ubuntu-24.04-arm"]' \
-  formula 'class Tool < Formula\n  on_linux do\n    url "x"\n  end\nend\n'
-expect_runners "runners keeps a cask with on_linux on macOS" '["macos-26","macos-26-intel"]' \
-  cask 'cask "app" do\n  on_linux do\n    url "x"\n  end\nend\n'
-expect_runners "runners finds on_linux before a line continuation" \
-  '["macos-26","macos-26-intel","ubuntu-latest","ubuntu-24.04-arm"]' \
-  formula 'class Tool < Formula\n  on_linux \\\n  do\n    url "x"\n  end\nend\n'
-expect_runners "runners counts on_linux in a heredoc, so a guess adds runners" \
-  '["macos-26","macos-26-intel","ubuntu-latest","ubuntu-24.04-arm"]' \
-  formula 'class Tool < Formula\n  def caveats\n    <<~EOS\n      on_linux do\n    EOS\n  end\nend\n'
-expect_runners "runners ignores on_linux in a comment" '["macos-26","macos-26-intel"]' \
-  formula 'class Tool < Formula\n  # on_linux do\n  url "x" # on_linux\nend\n'
-! "$scripts/runners.sh" formula "$work/missing.rb" >/dev/null 2>&1 \
-  && pass "runners fails on a file it cannot read" || fail "runners fails on a file it cannot read"
-
 echo
 if [ "$failures" -ne 0 ]; then
   echo "$failures failed" >&2
