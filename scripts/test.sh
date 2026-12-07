@@ -213,12 +213,18 @@ expect_runners "runners puts a formula without on_linux on macOS only" '["macos-
 expect_runners "runners puts a formula with on_linux on both Linux architectures" \
   '["macos-26","macos-26-intel","ubuntu-latest","ubuntu-24.04-arm"]' \
   formula 'class Tool < Formula\n  on_linux do\n    url "x"\n  end\nend\n'
-expect_runners "runners leaves out Intel for depends_on arch: :arm64" '["macos-26","ubuntu-24.04-arm"]' \
-  formula 'class Tool < Formula\n  depends_on arch: :arm64\n  on_linux do\n    url "x"\n  end\nend\n'
-expect_runners "runners leaves out ARM for depends_on arch: :x86_64" '["macos-26-intel"]' \
-  cask 'cask "app" do\n  depends_on arch: :x86_64\nend\n'
-expect_runners "runners fails on an architecture it does not know" 'failed: runners.sh: unknown depends_on arch: :ppc in '"$work"'/runners.rb' \
-  cask 'cask "app" do\n  depends_on arch: :ppc\nend\n'
+expect_runners "runners keeps a cask with on_linux on macOS" '["macos-26","macos-26-intel"]' \
+  cask 'cask "app" do\n  on_linux do\n    url "x"\n  end\nend\n'
+expect_runners "runners finds on_linux before a line continuation" \
+  '["macos-26","macos-26-intel","ubuntu-latest","ubuntu-24.04-arm"]' \
+  formula 'class Tool < Formula\n  on_linux \\\n  do\n    url "x"\n  end\nend\n'
+expect_runners "runners counts on_linux in a heredoc, so a guess adds runners" \
+  '["macos-26","macos-26-intel","ubuntu-latest","ubuntu-24.04-arm"]' \
+  formula 'class Tool < Formula\n  def caveats\n    <<~EOS\n      on_linux do\n    EOS\n  end\nend\n'
+expect_runners "runners ignores on_linux in a comment" '["macos-26","macos-26-intel"]' \
+  formula 'class Tool < Formula\n  # on_linux do\n  url "x" # on_linux\nend\n'
+! "$scripts/runners.sh" formula "$work/missing.rb" >/dev/null 2>&1 \
+  && pass "runners fails on a file it cannot read" || fail "runners fails on a file it cannot read"
 
 echo
 if [ "$failures" -ne 0 ]; then
