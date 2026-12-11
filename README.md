@@ -38,9 +38,9 @@ checksums, installs and checks each release file, and only then commits it.
 It never replaces a newer version with an older one.
 
 On Intel Macs, Homebrew builds SteadyTube’s dependencies from source, which
-exceeds the workflow timeout. That job installs SteadyTube without dependencies
-and checks the installed binary with `steadytube --version`. The published
-formula still requires all dependencies.
+exceeds the workflow timeout. The Intel Mac check installs SteadyTube without
+dependencies and runs `steadytube --version` on the installed binary. The
+published formula still requires all dependencies.
 
 Send fixes to the template in that repository: edits made directly to the
 files here are overwritten by the next release.
