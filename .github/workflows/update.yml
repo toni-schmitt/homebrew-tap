@@ -278,7 +278,7 @@ jobs:
               if [ -f "out/$NAME.smoke" ]; then
                 bash "out/$NAME.smoke" "$prefix"
               else
-                "$prefix/bin/$NAME" --version | grep -F -- "${TAG#v}"
+                "$prefix/bin/$NAME" --version | tr -s '[:space:]' '\n' | grep -Fx -e "$TAG" -e "${TAG#v}"
               fi
             else
               brew install --formula "$ref"
