@@ -34,8 +34,13 @@ Every formula and cask here is **generated**, not hand-written. When a tool's
 repository publishes a release, it asks this tap to update. The
 [update workflow](.github/workflows/update.yml) fills in
 `packaging/<name>.rb.tmpl` from that repository with the release's version and
-checksums, installs the result the way a user would, and only then commits it.
+checksums, installs and checks each release file, and only then commits it.
 It never replaces a newer version with an older one.
+
+On Intel Macs, Homebrew builds SteadyTube’s dependencies from source, which
+exceeds the workflow timeout. That job installs SteadyTube without dependencies
+and checks the installed binary with `steadytube --version`. The published
+formula still requires all dependencies.
 
 Send fixes to the template in that repository: edits made directly to the
 files here are overwritten by the next release.

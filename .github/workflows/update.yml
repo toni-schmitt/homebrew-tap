@@ -6,9 +6,9 @@ name: Update
 # a file. Everything else (reading the template, installing the result,
 # pushing to main) happens in this repository, under its own token.
 #
-# validate -> render -> verify -> publish. verify installs the result like a
-# user would. That runs the product's Ruby and smoke script, so verify holds no
-# token. publish only copies the file and never runs it.
+# validate -> render -> verify -> publish. verify installs each release file
+# and runs the product's Ruby and smoke script, so verify holds no token.
+# publish only copies the file and never runs it.
 #
 # Third-party actions are pinned to commit SHAs, not tags: a tag can be moved to
 # point at new code, a commit SHA cannot. The version each SHA corresponds to is
@@ -261,9 +261,17 @@ jobs:
           if [ "$KIND" = formula ]; then
             mkdir -p "$tap/Formula"
             cp "out/$NAME.rb" "$tap/Formula/"
-            brew install --formula "$ref"
+            if [ "$OS" = macos-26-intel ] && [ "$NAME" = steadytube ]; then
+              # Homebrew no longer bottles dependencies for Intel Macs. Building
+              # them exceeds the job timeout. brew test requires them too, so
+              # run SteadyTube's version check directly on the installed binary.
+              brew install --formula --ignore-dependencies "$ref"
+              "$(brew --prefix "$ref")/bin/steadytube" --version | grep -F steadytube
+            else
+              brew install --formula "$ref"
+              brew test "$ref"
+            fi
             record "$(brew --cache --formula "$ref")"
-            brew test "$ref"
             brew audit --strict --formula "$ref"
             exit 0
           fi
