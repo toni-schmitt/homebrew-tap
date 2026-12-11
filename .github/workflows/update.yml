@@ -263,7 +263,7 @@ jobs:
             mkdir -p "$tap/Formula"
             cp "out/$NAME.rb" "$tap/Formula/"
             missing=
-            if [ "$OS" = macos-26-intel ]; then
+            if [ "$RUNNER_OS" = macOS ] && [ "$RUNNER_ARCH" = X64 ]; then
               # brew deps needs to load the formula before brew install trusts it.
               brew trust --formula "$ref"
               missing=$(brew deps --formula --direct --missing --include-build --include-test "$ref")
