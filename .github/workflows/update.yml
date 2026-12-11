@@ -240,6 +240,7 @@ jobs:
           NAME: ${{ inputs.name }}
           KIND: ${{ inputs.kind }}
           OS: ${{ matrix.os }}
+          TAG: ${{ inputs.tag }}
           HOMEBREW_NO_AUTO_UPDATE: '1'
           HOMEBREW_NO_ENV_HINTS: '1'
         run: |
@@ -261,12 +262,24 @@ jobs:
           if [ "$KIND" = formula ]; then
             mkdir -p "$tap/Formula"
             cp "out/$NAME.rb" "$tap/Formula/"
-            if [ "$OS" = macos-26-intel ] && [ "$NAME" = steadytube ]; then
+            missing=
+            if [ "$OS" = macos-26-intel ]; then
+              # brew deps needs to load the formula before brew install trusts it.
+              brew trust --formula "$ref"
+              missing=$(brew deps --formula --direct --missing --include-build --include-test "$ref")
+            fi
+            if [ -n "$missing" ]; then
               # Homebrew no longer bottles dependencies for Intel Macs. Building
-              # them exceeds the job timeout. brew test requires them too, so
-              # run SteadyTube's version check directly on the installed binary.
+              # them can exceed the timeout, and brew test requires them.
               brew install --formula --ignore-dependencies "$ref"
-              "$(brew --prefix "$ref")/bin/steadytube" --version | grep -F steadytube
+              prefix=$(brew --prefix "$ref")
+              # Commands without a matching --version can supply a smoke test
+              # that takes the installation prefix and runs without dependencies.
+              if [ -f "out/$NAME.smoke" ]; then
+                bash "out/$NAME.smoke" "$prefix"
+              else
+                "$prefix/bin/$NAME" --version | grep -F -- "${TAG#v}"
+              fi
             else
               brew install --formula "$ref"
               brew test "$ref"
