@@ -14,23 +14,23 @@ class Steadytube < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.0/steadytube-macos-arm64.tar.gz"
-      sha256 "9408f8dbd21b2828d4e432e2731243f4831238913dfcbc612e5aead6ff3eac3f"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.1/steadytube-macos-arm64.tar.gz"
+      sha256 "0aff842defe832a309083320bf8fff3c54de676f271f19f70297cff2e96af47e"
     end
     on_intel do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.0/steadytube-macos-x64.tar.gz"
-      sha256 "33211b32c1860356a727e7763913a6a4085d83894429f63bc7be463bf0dc0f9b"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.1/steadytube-macos-x64.tar.gz"
+      sha256 "0c60d5bf28ee6995a4276ce794d14c2340f825cadf0819b02eeafc621d67d4e7"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.0/steadytube-linux-x64.tar.gz"
-      sha256 "a30de8c3b28f6779cb0e27914e58f9c96305dc5fa462bf8dc8ee1cc63736b9a9"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.1/steadytube-linux-x64.tar.gz"
+      sha256 "c15541116c4a58ac556b70e8502bb8c57bd113e2475268a3171cd6b7047489d7"
     end
     on_arm do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.0/steadytube-linux-arm64.tar.gz"
-      sha256 "2e2cf140ced3a0821f080df883399a3c9614e6020273871cec15fd1cd94196fc"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.1/steadytube-linux-arm64.tar.gz"
+      sha256 "7d7e59e85164fd6c57cf5dd8c79b23655edafe8015eefa82f5f61c2e8144952c"
     end
   end
 
