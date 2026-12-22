@@ -14,23 +14,23 @@ class Steadytube < Formula
 
   on_macos do
     on_arm do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.4/steadytube-macos-arm64.tar.gz"
-      sha256 "33feb9ac1fdfe86b5218ad5e8ce2d6c634c24817341afa2799df2a3026a500e6"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.5/steadytube-macos-arm64.tar.gz"
+      sha256 "f18c23d42ed6244b856bba075f2848e8025663ce8ff9d6d604159a9dc6d5738b"
     end
     on_intel do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.4/steadytube-macos-x64.tar.gz"
-      sha256 "c978295aa0d6ec7aacf3046b763663f4e76b2235f602d1b053a25aaebd7f5ee0"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.5/steadytube-macos-x64.tar.gz"
+      sha256 "f4eabd9d1c62be8b5a73766d686e41bc2a960166349519cf785fee8a53d4116b"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.4/steadytube-linux-x64.tar.gz"
-      sha256 "a5c6741b5788d79003c34dc7480a4df570f269a1e28d01ce8c6507a38116b149"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.5/steadytube-linux-x64.tar.gz"
+      sha256 "17e8fdc428b61884f75b2f3b80273953d7a328b89a865940308dc71c72577ea5"
     end
     on_arm do
-      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.4/steadytube-linux-arm64.tar.gz"
-      sha256 "7aedabec2b3cc08115d78674b2916c41ffa4178d63c8780247e8a2ffc254af65"
+      url "https://github.com/toni-schmitt/steadytube/releases/download/v2026.12.5/steadytube-linux-arm64.tar.gz"
+      sha256 "6b6122b1613a9fefa44ee8ce49a7010aa98c3e52718c57e61a7ee55e25ce1a15"
     end
   end
 
@@ -57,6 +57,10 @@ class Steadytube < Formula
         - Preferred API Backend: Invidious API
         - Invidious Instance:    http://127.0.0.1:8787
         - Revert to non-preferred backend on failure: ON
+
+      To play members-only and age-restricted videos too, sign in to YouTube:
+
+        steadytube setup
 
       Optional config file: ~/.config/steadytube/config.json
     EOS
