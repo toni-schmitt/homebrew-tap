@@ -4,8 +4,8 @@
 #
 # Edit the template, never the generated file: the next release overwrites it.
 cask "balarm" do
-  version "2026.12.0"
-  sha256 "9d6d9b45f23760b0f5cfd73f49c3859b28d29fc7539b123fbb38dbb479bd90be"
+  version "2026.12.1"
+  sha256 "5e14ef72c43fc5d76e1e9a82e5d806ea4a2303ec787e2b7a20efd40f9ac8b94f"
 
   url "https://github.com/toni-schmitt/balarm/releases/download/v#{version}/Balarm-#{version}.zip"
   name "Balarm"
