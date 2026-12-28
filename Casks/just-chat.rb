@@ -6,9 +6,9 @@
 cask "just-chat" do
   arch arm: "arm64", intel: "x64"
 
-  version "2026.12.1"
-  sha256 arm:   "6c53cd217e7ca5128926c24aee02cfd8ddd36795e747fed92d78f8aa22968ba9",
-         intel: "367581a296baa4f5ef6fd09f9e48d207323339126da07c0b2687a6799e01a7c6"
+  version "2026.12.2"
+  sha256 arm:   "816b286e9593760008842cbd2c99a4b11458f3952b9ce7e9ebc44f109e730404",
+         intel: "ac58feb7d2a2d4084a883cf7b4c2b6447bd571ba1954157c23ae11ec777a6434"
 
   url "https://github.com/toni-schmitt/just-chat/releases/download/v#{version}/Just-Chat-#{version}-#{arch}.zip"
   name "Just Chat"
